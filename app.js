@@ -1,5 +1,6 @@
 // VActor — Fase 1 «La Cabina» + Fase 2 «Palestra di dizione»
 import { BREATH, DRILLS, TWISTERS, READINGS, DIZ_WORDS, DIZ_NOT, DIZ_DOUBLE, DIZ_RULES } from './content.js';
+import { LEGGIO_API } from './config.js';
 const $ = (s) => document.querySelector(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const fmt = (ms) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -2623,7 +2624,9 @@ paintRx();
 const SH = { cur: null, sync: null };
 const shares = () => ls.get('shares', []);
 function saveShare(s) { const all = shares().filter((x) => x.id !== s.id); all.unshift(s); ls.set('shares', all.slice(0, 50)); }
-const linkFor = (s, r) => `${new URL('leggio.html', location.href).href}#s=${b64url(RX.url)}&id=${s.id}&t=${r.token}`;
+const linkFor = (s, r) => (LEGGIO_API && RX.url === LEGGIO_API && s.id.length === 8 && r.token.length === 8
+  ? `${new URL('l', location.href).href}#${s.id}${r.token}`
+  : `${new URL('l', location.href).href}#s=${b64url(RX.url)}&id=${s.id}&t=${r.token}`);
 function syncShare() {
   clearTimeout(SH.sync);
   SH.sync = setTimeout(async () => {
@@ -2642,7 +2645,7 @@ async function openShare(textId) {
   }
   $('#shBody').hidden = false; $('#shSetup').hidden = true;
   let s = shares().find((x) => x.textId === textId);
-  if (!s) s = { id: rid(12), textId, recipients: [], note: '', allowRec: true, reward: null, at: Date.now() };
+  if (!s) s = { id: rid(8), textId, recipients: [], note: '', allowRec: true, reward: null, at: Date.now() };
   s.title = t.title; s.body = t.body;
   SH.cur = s;
   $('#shText').innerHTML = `<b>${esc(t.title)}</b><small>${TYPES[t.type]?.label || 'Testo'} · ${t.body.split('\n').filter((l) => l.trim()).length} righe</small>`;
@@ -2662,7 +2665,7 @@ function paintShareLinks() {
 }
 $('#shAdd').onclick = () => {
   const name = $('#shName').value.trim(); if (!name || !SH.cur) return;
-  SH.cur.recipients.push({ name: name.slice(0, 30), token: rid(16) }); SH.cur.synced = false;
+  SH.cur.recipients.push({ name: name.slice(0, 30), token: rid(8) }); SH.cur.synced = false;
   $('#shName').value = ''; paintShareLinks(); syncShare();
 };
 $('#shName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#shAdd').onclick(); } });

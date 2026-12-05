@@ -1,4 +1,5 @@
 // VActor · leggio condiviso: la pagina che ricevono i colleghi
+import { LEGGIO_API } from './config.js';
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -11,10 +12,13 @@ const show = (id) => { document.querySelectorAll('.screen').forEach((s) => (s.hi
 const fail = (msg) => { show('scLoad'); $('#loadMsg').textContent = msg; };
 
 /* ---------- link ---------- */
-const H = new URLSearchParams(location.hash.slice(1));
+// link corto: l#<8 caratteri leggio><8 caratteri persona> · link lungo: l#s=…&id=…&t=…
+const RAW = location.hash.slice(1);
+const H = new URLSearchParams(RAW.includes('=') ? RAW : '');
 const decodeB64 = (s) => { try { return decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/')))); } catch { return ''; } };
-const API = decodeB64(H.get('s') || '');
-const SID = H.get('id') || '', TOK = H.get('t') || '';
+const SHORT = !RAW.includes('=') && /^[a-z0-9]{16}$/.test(RAW);
+const API = SHORT ? LEGGIO_API : decodeB64(H.get('s') || '') || LEGGIO_API;
+const SID = SHORT ? RAW.slice(0, 8) : H.get('id') || '', TOK = SHORT ? RAW.slice(8) : H.get('t') || '';
 const KEY = `${SID}:${TOK}`;
 async function api(params, body) {
   const r = body
