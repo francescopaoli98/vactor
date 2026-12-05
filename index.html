@@ -18,6 +18,7 @@
     <div class="logo"><span class="logo-v">V</span>Actor</div>
     <button class="routine-btn" id="btnRoutine">▶ Allenati</button>
     <div class="top-actions">
+      <button class="icon-btn rx-btn" id="btnRx" aria-label="Take ricevute" hidden>📨<span class="rx-badge" id="rxBadge" hidden>0</span></button>
       <button class="icon-btn" id="btnChat" aria-label="Parla con il coach">💬</button>
       <button class="icon-btn" id="btnArchive" aria-label="Archivio">🗂️</button>
       <button class="icon-btn" id="btnSettings" aria-label="Impostazioni">⚙️</button>
@@ -200,6 +201,37 @@
   <button class="cta" id="weekGo">▶ Inizia l'allenamento</button>
 </dialog>
 
+<!-- CONDIVIDI IL LEGGIO -->
+<dialog class="sheet" id="sheetShare">
+  <div class="sheet-head sticky"><div><h2>🔗 Condividi il leggio</h2><small class="co-sub">chi apre il link legge e ti manda le take</small></div><button class="x" data-close>✕</button></div>
+  <div id="shSetup" hidden>
+    <div class="empty-note">Per condividere serve prima collegare lo script Google che riceve le take (una volta sola).</div>
+    <button class="cta" id="shGoSetup">Collega lo script</button>
+  </div>
+  <div id="shBody">
+    <div class="dlv-take" id="shText"></div>
+    <div class="gd-lbl">Nota per chi legge</div>
+    <textarea class="in sh-note" id="shNote" rows="2" maxlength="500" placeholder="Es. leggilo con calma, voce bassa e stanca. Fammi due take."></textarea>
+    <div class="gd-lbl">A chi lo mandi</div>
+    <div id="shList"></div>
+    <div class="key-row"><input class="in" id="shName" autocomplete="off" maxlength="30" placeholder="Aggiungi un nome…"><button class="cta small" id="shAdd">＋</button></div>
+    <div class="gd-lbl">Premio finale <span class="lc">· si vede solo dopo l'invio</span></div>
+    <div class="rw-kinds" id="shKinds">
+      <button data-k="audio"><b>🎵</b>Audio</button><button data-k="video"><b>🎬</b>Video</button><button data-k="image"><b>🖼️</b>Immagine</button><button data-k="imgaudio"><b>🖼️🎵</b>Immagine + audio</button>
+    </div>
+    <div id="shFiles"></div>
+    <label class="gd-tog sh-tog"><span>Possono registrare e inviarti le take<small>arrivano nel tuo Google Drive</small></span><input type="checkbox" id="shRec" class="sw"></label>
+    <div class="gd-msg" id="shMsg"></div>
+  </div>
+</dialog>
+
+<!-- TAKE RICEVUTE -->
+<dialog class="sheet" id="sheetRx">
+  <div class="sheet-head sticky"><div><h2>📨 Ricevute</h2><small class="co-sub">le take dei tuoi colleghi</small></div><button class="x" data-close>✕</button></div>
+  <div id="rxList"></div>
+  <small class="hint">Le take sono salvate nel tuo Drive, cartella VActor › Ricevute.</small>
+</dialog>
+
 <!-- IMPOSTAZIONI -->
 <dialog class="sheet" id="sheetSettings">
   <div class="sheet-head"><h2>Impostazioni</h2><button class="x" data-close>✕</button></div>
@@ -218,6 +250,23 @@
       <label><input type="radio" name="coachModel" value="flash"><span><b>Migliore</b><small>~20 al giorno · sente più sfumature</small></span></label>
     </div>
     <div class="co-info"><span id="coachInfo"></span> <button class="link" id="gkeyDel">rimuovi chiave</button></div>
+  </div>
+  <div class="field" id="rxBox">📨 Ricevere le take dai colleghi
+    <div id="rxOff">
+      <small class="hint">Per mandare un leggio ai colleghi e ricevere le loro take nel tuo Drive serve un piccolo script Google, da creare una volta sola (circa 5 minuti).</small>
+      <div class="rx-steps">
+        <div><b>1</b><span>Copia il codice dello script</span><button class="cta small" id="rxCopy">📋 Copia il codice</button></div>
+        <div><b>2</b><span>Apri <a href="https://script.new" target="_blank" rel="noopener">script.new</a>, cancella tutto, incolla, salva. Poi <i>Esegui il deployment → Nuovo deployment → App web</i>, con <i>Esegui come: Me</i> e <i>Chi ha accesso: Chiunque</i>. Autorizza quando te lo chiede.</span></div>
+        <div><b>3</b><span>Copia l'indirizzo dell'app web (finisce con /exec) e incollalo qui:</span>
+          <div class="key-row"><input class="in" id="rxUrlIn" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"><button class="cta small" id="rxSave">Collega</button></div></div>
+      </div>
+    </div>
+    <div id="rxOn" hidden>
+      <div class="gd-status"><span class="gd-dot">✓</span><div><b>Script collegato</b><small id="rxUrlShow"></small></div></div>
+      <small class="hint">Per condividere: 🗂️ I tuoi testi (tocca il titolo in alto) → 🔗 accanto al testo.</small>
+      <button class="link" id="rxOff2">scollega lo script</button>
+    </div>
+    <div class="gd-msg" id="rxMsg"></div>
   </div>
   <div class="field" id="gdBox">☁️ Backup su Google Drive
     <div id="gdOff">

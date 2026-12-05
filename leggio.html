@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050a08">
+<meta name="robots" content="noindex">
+<title>VActor · leggio</title>
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="leggio.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- caricamento / errore -->
+  <section class="screen center" id="scLoad">
+    <div class="logo"><i>V</i>Actor <span class="tag">· leggio</span></div>
+    <p class="muted" id="loadMsg">Apro il leggio…</p>
+  </section>
+
+  <!-- 1 · benvenuto -->
+  <section class="screen" id="scStart" hidden>
+    <header class="top"><div class="logo"><i>V</i>Actor <span class="tag">· leggio</span></div></header>
+    <div class="pad">
+      <div class="hi" id="hiName"></div>
+      <h1 id="stTitle"></h1>
+      <div class="meta" id="stMeta"></div>
+      <div class="note" id="stNote" hidden><b>Nota per te</b><span></span></div>
+      <div class="q">Come vuoi far scorrere il testo?</div>
+      <div class="mbig" data-mode="voce" role="button" tabindex="0"><span class="ic">🎯</span><div><b>Segue la mia voce</b><span>il testo va avanti mentre leggi</span></div><span class="r"></span></div>
+      <div class="mbig" data-mode="auto" role="button" tabindex="0"><span class="ic">▶</span><div><b>Scorre da solo</b><span>tu scegli la velocità</span></div><span class="r"></span></div>
+      <div class="mbig" data-mode="mano" role="button" tabindex="0"><span class="ic">✋</span><div><b>Lo scorro io</b><span>con il dito, come una pagina</span></div><span class="r"></span></div>
+      <button class="btn" id="btnOpen">Apri il leggio</button>
+      <p class="small center-t">Puoi cambiare modalità quando vuoi, anche mentre leggi.</p>
+      <p class="small center-t" id="privacy">Le take che scegli di inviare arrivano solo a chi ti ha mandato il link. Il resto rimane sul tuo telefono.</p>
+    </div>
+  </section>
+
+  <!-- 2 · leggio -->
+  <section class="screen reader" id="scRead" hidden>
+    <header class="top"><div class="logo"><i>V</i>Actor <span class="tag">· leggio</span></div><span class="tag ell" id="rdTitle"></span></header>
+    <div class="tabs">
+      <button data-mode="voce"><b>🎯</b>Voce</button>
+      <button data-mode="auto"><b>▶</b>Da solo</button>
+      <button data-mode="mano"><b>✋</b>A mano</button>
+    </div>
+    <div class="spd" id="spd" hidden>
+      <button class="pm" id="spdDown" aria-label="Più lento">−</button>
+      <div class="v"><b id="spdVal">3</b>velocità<small>tocca il testo per mettere in pausa</small></div>
+      <button class="pm" id="spdUp" aria-label="Più veloce">+</button>
+    </div>
+    <div class="pwrap">
+      <div class="prompter" id="prompter"><div class="ptext" id="ptext"></div></div>
+      <div class="readline"></div>
+      <div class="hint" id="hint" hidden></div>
+      <div class="count" id="count" hidden>3</div>
+      <div class="fs"><button id="fDown" aria-label="Testo più piccolo">A−</button><button id="fUp" aria-label="Testo più grande">A+</button></div>
+    </div>
+    <div class="takes" id="takes"></div>
+    <div class="dock" id="dock">
+      <button class="rec" id="btnRec" aria-label="Registra"><i></i></button>
+      <div class="rec-t" id="recT"><b>Registra</b>a fine take il testo torna su</div>
+      <button class="btn send" id="btnSend" disabled>Invia</button>
+    </div>
+  </section>
+
+  <!-- 3 · premio -->
+  <section class="screen reward" id="scReward" hidden>
+    <div class="rw-media" id="rwMedia"></div>
+    <div class="rw-ok"><span class="c">✓</span><span id="rwMsg"></span></div>
+    <button class="rw-play" id="rwPlay" hidden>▶</button>
+    <div class="rw-audio" id="rwAudio" hidden><button class="pp" id="rwPP">❚❚</button><div class="w"><i id="rwBar"></i></div><small id="rwTime">0:00</small></div>
+    <button class="rw-back" id="rwBack">Torna al leggio</button>
+  </section>
+</div>
+
+<!-- conferma invio -->
+<div class="modal-bg" id="mdl" hidden>
+  <div class="modal">
+    <h3>Sei sicuro di inviarle?</h3>
+    <p id="mdlP"></p>
+    <div id="mdlList"></div>
+    <div class="row"><button class="btn ghost" id="mdlNo">Annulla</button><button class="btn" id="mdlYes">Sì, invia</button></div>
+  </div>
+</div>
+
+<script src="leggio.js" type="module"></script>
+</body>
+</html>

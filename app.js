@@ -452,6 +452,8 @@ function teardown(R) {
   document.body.classList.remove('recording');
   $('#recTime').textContent = 'tocca per registrare';
   S.rec = null;
+  // a fine take il gobbo torna all'inizio, così la take successiva riparte dalla prima parola
+  if (!R.dub && !R.counting) setTimeout(() => { if (S.rec) return; clearFollow(); F.pos = 0; $('#prompter').scrollTo({ top: 0, behavior: 'smooth' }); }, 350);
 }
 function cancelRec() { teardown(S.rec); recStopped(null); }
 let recStopHooks = [];
@@ -650,6 +652,7 @@ async function openLibrary() {
     <div class="row ${t.id === S.text?.id ? 'cur' : ''}">
       <button class="main" data-sel="${t.id}"><b>${TYPES[t.type]?.ico || '✳️'} ${esc(t.title)}</b>
         <small>${TYPES[t.type]?.label || ''}${t.video ? ' · 🎞️ video' : ''} · ${cnt[t.id] || 0} take</small></button>
+      <button class="act" data-share="${t.id}" aria-label="Condividi con un collega">🔗</button>
       <button class="act" data-edit="${t.id}" aria-label="Modifica">✏️</button>
       <button class="act" data-del="${t.id}" aria-label="Elimina">🗑️</button>
     </div>`).join('') || '<div class="empty-note">Nessun testo ancora.</div>';
@@ -658,6 +661,7 @@ async function openLibrary() {
 $('#libList').onclick = async (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.sel) { $('#sheetLib').close(); selectText(b.dataset.sel); }
+  if (b.dataset.share) { $('#sheetLib').close(); return openShare(b.dataset.share); }
   if (b.dataset.edit) openNew(await DB.get('texts', b.dataset.edit));
   if (b.dataset.del) {
     const ks = await DB.takesOf(b.dataset.del);
@@ -2576,6 +2580,174 @@ $('#openWeek').onclick = () => openWeek();
 $('#weekGo').onclick = () => { $('#sheetWeek').close(); startRoutine(); };
 // la domenica si apre da solo
 setTimeout(() => { if (new Date().getDay() === 0 && ls.get('weekSeen', '') !== weekRange().key && !S.rec && !RT.on && !document.querySelector('dialog[open]')) openWeek(); }, 2500);
+
+/* ---------- leggio condiviso con i colleghi ---------- */
+const RX = { url: ls.get('rxUrl', ''), secret: ls.get('rxSecret', ''), items: ls.get('rxItems', []), seen: new Set(ls.get('rxSeen', [])), audio: {}, player: null };
+const rid = (n = 10) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map((x) => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join(''); };
+const b64url = (s) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function rxApi(params, body) {
+  if (!RX.url) throw new Error('script non collegato');
+  const r = body
+    ? await fetch(RX.url, { method: 'POST', body: JSON.stringify({ ...params, ...body, secret: RX.secret }) })
+    : await fetch(`${RX.url}?${new URLSearchParams({ ...params, secret: RX.secret })}`);
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || 'errore');
+  return j;
+}
+// impostazioni: collegare lo script Google
+function paintRx() {
+  const on = !!RX.url;
+  $('#rxOff').hidden = on; $('#rxOn').hidden = !on;
+  if (on) $('#rxUrlShow').textContent = RX.url.replace(/^https:\/\/script\.google\.com\/macros\/s\//, '…/').slice(0, 42) + '…';
+}
+$('#rxCopy').onclick = async () => {
+  if (!RX.secret) { RX.secret = rid(24); ls.set('rxSecret', RX.secret); }
+  try {
+    const code = (await (await fetch('apps-script/Code.gs')).text()).replace('__SECRET__', RX.secret);
+    await navigator.clipboard.writeText(code);
+    $('#rxMsg').textContent = '✓ Codice copiato. Ora incollalo nello script Google (passo 2).';
+  } catch { $('#rxMsg').textContent = 'Non riesco a copiare: riprova toccando di nuovo il pulsante.'; }
+};
+$('#rxSave').onclick = async () => {
+  const v = $('#rxUrlIn').value.trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v)) { $('#rxMsg').textContent = '✗ L\'indirizzo deve iniziare con https://script.google.com/macros/s/ e finire con /exec'; return; }
+  $('#rxMsg').textContent = 'Controllo…';
+  const old = RX.url; RX.url = v;
+  try { await rxApi({ action: 'ping' }); ls.set('rxUrl', v); paintRx(); $('#rxMsg').textContent = '✓ Collegato: ora puoi condividere i leggii.'; }
+  catch (e) { RX.url = old; $('#rxMsg').textContent = `✗ ${/chiave/.test(e.message) ? 'Lo script ha un codice diverso: tocca «Copia il codice» e incollalo di nuovo.' : 'Non risponde: controlla di averlo pubblicato come «App web» con accesso «Chiunque».'}`; }
+};
+$('#rxOff2').onclick = () => { if (!confirm('Scollegare lo script? I link già mandati smetteranno di funzionare finché non lo ricolleghi.')) return; RX.url = ''; ls.set('rxUrl', ''); paintRx(); };
+paintRx();
+
+// condividi
+const SH = { cur: null, sync: null };
+const shares = () => ls.get('shares', []);
+function saveShare(s) { const all = shares().filter((x) => x.id !== s.id); all.unshift(s); ls.set('shares', all.slice(0, 50)); }
+const linkFor = (s, r) => `${new URL('leggio.html', location.href).href}#s=${b64url(RX.url)}&id=${s.id}&t=${r.token}`;
+function syncShare() {
+  clearTimeout(SH.sync);
+  SH.sync = setTimeout(async () => {
+    const s = SH.cur; if (!s) return;
+    saveShare(s);
+    try { await rxApi({ action: 'register' }, { share: s }); $('#shMsg').textContent = ''; s.synced = true; saveShare(s); paintShareLinks(); }
+    catch (e) { $('#shMsg').textContent = `✗ Non riesco a salvare il leggio (${e.message}).`; }
+  }, 400);
+}
+async function openShare(textId) {
+  const t = await DB.get('texts', textId); if (!t) return;
+  if (!t.body?.trim()) { alert('Questo testo è vuoto: non c\'è niente da far leggere.'); return; }
+  open('#sheetShare');
+  if (!RX.url) {
+    $('#shBody').hidden = true; $('#shSetup').hidden = false; return;
+  }
+  $('#shBody').hidden = false; $('#shSetup').hidden = true;
+  let s = shares().find((x) => x.textId === textId);
+  if (!s) s = { id: rid(12), textId, recipients: [], note: '', allowRec: true, reward: null, at: Date.now() };
+  s.title = t.title; s.body = t.body;
+  SH.cur = s;
+  $('#shText').innerHTML = `<b>${esc(t.title)}</b><small>${TYPES[t.type]?.label || 'Testo'} · ${t.body.split('\n').filter((l) => l.trim()).length} righe</small>`;
+  $('#shNote').value = s.note || '';
+  $('#shRec').checked = s.allowRec !== false;
+  $('#shName').value = ''; $('#shMsg').textContent = '';
+  paintShareLinks(); paintReward();
+  syncShare();
+}
+function paintShareLinks() {
+  const s = SH.cur; if (!s) return;
+  const colors = ['var(--neon)', 'var(--teal)', 'var(--lime)', '#ffb347', '#5fd2ff'];
+  $('#shList').innerHTML = s.recipients.map((r, i) => `<div class="who"><span class="av" style="background:${colors[i % colors.length]}">${esc(r.name[0]?.toUpperCase() || '?')}</span>
+    <div class="m">${esc(r.name)}<small>${s.synced ? 'link personale' : 'salvo…'}</small></div>
+    <a class="wa" data-wa="${i}" href="https://wa.me/?text=${encodeURIComponent(`Ciao ${r.name}! Ti mando un leggio da registrare: ${linkFor(s, r)}`)}" target="_blank" rel="noopener">WhatsApp</a>
+    <button class="cp" data-cp="${i}">Copia</button><button class="rmx" data-rmr="${i}" aria-label="Togli">✕</button></div>`).join('');
+}
+$('#shAdd').onclick = () => {
+  const name = $('#shName').value.trim(); if (!name || !SH.cur) return;
+  SH.cur.recipients.push({ name: name.slice(0, 30), token: rid(16) }); SH.cur.synced = false;
+  $('#shName').value = ''; paintShareLinks(); syncShare();
+};
+$('#shName').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#shAdd').onclick(); } });
+$('#shList').addEventListener('click', async (e) => {
+  const s = SH.cur; if (!s) return;
+  const cp = e.target.closest('[data-cp]'), rm = e.target.closest('[data-rmr]');
+  if (cp) { try { await navigator.clipboard.writeText(linkFor(s, s.recipients[+cp.dataset.cp])); cp.textContent = '✓ Copiato'; setTimeout(() => (cp.textContent = 'Copia'), 1500); } catch {} }
+  if (rm && confirm(`Togliere ${s.recipients[+rm.dataset.rmr].name}? Il suo link smetterà di funzionare.`)) { s.recipients.splice(+rm.dataset.rmr, 1); paintShareLinks(); syncShare(); }
+});
+$('#shNote').addEventListener('change', () => { if (SH.cur) { SH.cur.note = $('#shNote').value.trim().slice(0, 500); syncShare(); } });
+$('#shRec').onchange = (e) => { if (SH.cur) { SH.cur.allowRec = e.target.checked; syncShare(); } };
+// premio finale
+const RW_KINDS = { audio: ['audio'], video: ['video'], image: ['image'], imgaudio: ['image', 'audio'] };
+function paintReward() {
+  const w = SH.cur?.reward;
+  document.querySelectorAll('#shKinds [data-k]').forEach((b) => b.classList.toggle('on', w?.kind === b.dataset.k));
+  const parts = w ? RW_KINDS[w.kind] : [];
+  $('#shFiles').innerHTML = parts.map((p) => `<label class="rw-file">${{ image: '🖼️', audio: '🎵', video: '🎬' }[p]} <span>${w[p + 'Name'] ? esc(w[p + 'Name']) : { image: 'Scegli l\'immagine', audio: 'Scegli l\'audio', video: 'Scegli il video' }[p]}</span>
+    <input type="file" accept="${p}/*" data-part="${p}" hidden><b>${w[p] ? 'Cambia' : 'Carica'}</b></label>`).join('') + (w ? '<button class="link" id="shRwOff">nessun premio</button>' : '');
+  $('#shRwOff') && ($('#shRwOff').onclick = () => { SH.cur.reward = null; paintReward(); syncShare(); });
+}
+$('#shKinds').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-k]'); if (!b || !SH.cur) return;
+  const old = SH.cur.reward || {};
+  SH.cur.reward = { kind: b.dataset.k };
+  for (const p of RW_KINDS[b.dataset.k]) if (old[p]) { SH.cur.reward[p] = old[p]; SH.cur.reward[p + 'Name'] = old[p + 'Name']; }
+  paintReward(); syncShare();
+});
+$('#shFiles').addEventListener('change', async (e) => {
+  const inp = e.target.closest('input[type=file]'); const f = inp?.files?.[0]; if (!f || !SH.cur?.reward) return;
+  if (f.size > 25 * 1048576) { $('#shMsg').textContent = '✗ File troppo grande: massimo 25 MB.'; return; }
+  const part = inp.dataset.part;
+  $('#shMsg').textContent = `Carico «${f.name}» sul tuo Drive…`;
+  try {
+    const data = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.readAsDataURL(f); });
+    const j = await rxApi({ action: 'reward-put' }, { name: f.name, mime: f.type || 'application/octet-stream', data });
+    SH.cur.reward[part] = j.id; SH.cur.reward[part + 'Name'] = f.name;
+    $('#shMsg').textContent = '✓ Premio caricato.'; paintReward(); syncShare();
+  } catch (err) { $('#shMsg').textContent = `✗ Caricamento non riuscito (${err.message}).`; }
+});
+$('#shGoSetup').onclick = () => { $('#sheetShare').close(); $('#btnSettings').click(); setTimeout(() => $('#rxBox').scrollIntoView({ block: 'start' }), 300); };
+
+// ricevute
+function paintRxBadge() {
+  const n = RX.items.filter((x) => !RX.seen.has(x.id)).length;
+  $('#rxBadge').hidden = !n; $('#rxBadge').textContent = n > 9 ? '9+' : n;
+  $('#btnRx').hidden = !RX.url && !RX.items.length;
+}
+async function rxRefresh() {
+  if (!RX.url) return paintRxBadge();
+  try { const j = await rxApi({ action: 'list' }); RX.items = j.items || []; ls.set('rxItems', RX.items); } catch {}
+  paintRxBadge();
+}
+function renderRx() {
+  const items = RX.items;
+  if (!items.length) { $('#rxList').innerHTML = `<div class="empty-note">${RX.url ? 'Ancora nessuna take ricevuta. Condividi un leggio da 🗂️ I tuoi testi → 🔗.' : 'Collega prima lo script Google in ⚙️ Impostazioni.'}</div>`; return; }
+  const byShare = {};
+  for (const it of items) ((byShare[it.share] ||= { title: it.title, people: {}, last: 0 }).people[it.person] ||= []).push(it), (byShare[it.share].last = Math.max(byShare[it.share].last, it.at));
+  const colors = ['var(--neon)', 'var(--teal)', 'var(--lime)', '#ffb347', '#5fd2ff'];
+  const when = (t) => { const d = new Date(t); const today = d.toDateString() === new Date().toDateString(); return `${today ? 'oggi' : d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })} alle ${d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`; };
+  $('#rxList').innerHTML = Object.entries(byShare).sort((a, b) => b[1].last - a[1].last).map(([sid, g]) => {
+    const all = Object.values(g.people).flat(); const nNew = all.filter((x) => !RX.seen.has(x.id)).length;
+    return `<div class="grp"><h3>${esc(g.title)}${nNew ? ` <span class="new">${nNew} ${nNew === 1 ? 'nuova' : 'nuove'}</span>` : ''}</h3>
+      <div class="meta">${Object.keys(g.people).length} ${Object.keys(g.people).length === 1 ? 'persona' : 'persone'}</div>` +
+      Object.entries(g.people).map(([person, ks], i) => `<div class="person"><span class="av" style="background:${colors[i % colors.length]}">${esc(person[0]?.toUpperCase() || '?')}</span>
+        <div class="m">${esc(person)}<small>${when(Math.max(...ks.map((k) => k.at)))} · ${ks.length} take</small></div></div>
+        <div class="rx-takes">${ks.map((k) => `<button class="rx-tk ${RX.seen.has(k.id) ? '' : 'nw'}" data-rx="${k.id}"><span>▶</span>${esc(k.name)}<small>${fmt(k.dur || 0)}</small></button>`).join('')}</div>`).join('') + '</div>';
+  }).join('');
+}
+function stopRx() { if (RX.player) { RX.player.a.pause(); RX.player.b.querySelector('span').textContent = '▶'; RX.player = null; } }
+$('#rxList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-rx]'); if (!b) return;
+  const id = b.dataset.rx; const same = RX.player?.id === id; stopRx(); stopPlayer(); if (same) return;
+  b.querySelector('span').textContent = '…';
+  try {
+    if (!RX.audio[id]) { const j = await rxApi({ action: 'get', fileId: id }); const bin = atob(j.data); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); RX.audio[id] = URL.createObjectURL(new Blob([u8], { type: j.mime })); }
+    const a = new Audio(RX.audio[id]); RX.player = { id, a, b }; a.onended = stopRx; await a.play(); b.querySelector('span').textContent = '❚❚';
+    RX.seen.add(id); ls.set('rxSeen', [...RX.seen]); b.classList.remove('nw'); paintRxBadge();
+  } catch (err) { b.querySelector('span').textContent = '▶'; alert(`Non riesco a scaricare la take (${err.message}).`); }
+});
+$('#btnRx').onclick = async () => { open('#sheetRx'); renderRx(); await rxRefresh(); renderRx(); };
+$('#sheetRx').addEventListener('close', stopRx);
+paintRxBadge();
+setTimeout(rxRefresh, 2000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) rxRefresh(); });
 
 /* ---------- avvio ---------- */
 applyPrefs();

@@ -44,3 +44,9 @@ La tua cabina personale di lettura, dizione e doppiaggio. È una web app che si 
 - Demo reel: aggiungi le take ★, riordina trascinando, durata ideale 1:00–1:30; esportazione in MP3 con silenzi tagliati e volume uniforme.
 - Consegna al cliente: preset Spot/web, Audiolibro (standard ACX) e Doppiaggio (48 kHz); controllo tecnico (volume, distorsione, silenzi, rumore di fondo) con «Come si fa»; WAV 24 bit o MP3 192 kbps ([lamejs](https://github.com/zhuker/lamejs), LGPL).
 - Report della domenica: minuti, allenamenti, giorni, cosa è migliorato, errori che tornano e obiettivo della settimana scritto dal coach.
+
+**Leggio condiviso con i colleghi** (`leggio.html`)
+- Da VActor: 🔗 accanto a un testo → nota, un link personale per ogni persona (WhatsApp o copia), premio finale (audio, video, immagine o immagine + audio).
+- Chi riceve il link: niente app né account; tre modalità (segue la voce, scorre da solo, a mano), registra, rinomina e sceglie le take, conferma l'invio, poi vede il premio che parte da solo.
+- Le take arrivano nel Google Drive del proprietario tramite un Google Apps Script personale (`apps-script/Code.gs`) e si ascoltano in VActor → 📨 Ricevute.
+- Gobbo «a parola»: a fine take il testo torna all'inizio (anche in VActor).
