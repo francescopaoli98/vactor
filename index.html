@@ -222,6 +222,7 @@
     <div id="shFiles"></div>
     <label class="gd-tog sh-tog"><span>Possono registrare e inviarti le take<small>arrivano nel tuo Google Drive</small></span><input type="checkbox" id="shRec" class="sw"></label>
     <div class="gd-msg" id="shMsg"></div>
+    <small class="hint" id="shWhy" hidden></small>
   </div>
 </dialog>
 
@@ -294,7 +295,8 @@
     <div class="today-row">Cambio al volo: solo oggi alle <input type="time" id="todayTime" value="21:00"> <a class="cta small ghost inline" id="todayLink" target="_blank" rel="noopener">📅 Aggiungi</a></div>
   </div>
   <button class="cta ghost" id="btnInstall" hidden>📲 Installa sul telefono</button>
-  <small class="hint">VActor · Fase 1 «La Cabina»</small>
+  <button class="cta small ghost" id="btnUpdate">🔄 Aggiorna l'app</button>
+  <small class="hint" id="appVer">VActor</small>
 </dialog>
 
 <script src="app.js" type="module"></script>

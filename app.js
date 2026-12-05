@@ -1,6 +1,7 @@
 // VActor — Fase 1 «La Cabina» + Fase 2 «Palestra di dizione»
 import { BREATH, DRILLS, TWISTERS, READINGS, DIZ_WORDS, DIZ_NOT, DIZ_DOUBLE, DIZ_RULES } from './content.js';
 import { LEGGIO_API } from './config.js';
+const APP_VERSION = 19;
 const $ = (s) => document.querySelector(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const fmt = (ms) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -2620,6 +2621,15 @@ $('#rxSave').onclick = async () => {
 };
 $('#rxOff2').onclick = () => { if (!confirm('Scollegare lo script? I link già mandati smetteranno di funzionare finché non lo ricolleghi.')) return; RX.url = ''; ls.set('rxUrl', ''); paintRx(); };
 paintRx();
+$('#appVer').textContent = `VActor · aggiornamento ${APP_VERSION}`;
+$('#btnUpdate').onclick = async () => {
+  const b = $('#btnUpdate'); b.disabled = true; b.textContent = 'Aggiorno…';
+  try {
+    for (const r of (await navigator.serviceWorker?.getRegistrations?.()) || []) await r.unregister();
+    for (const k of await caches.keys()) if (!/models|inbox/.test(k)) await caches.delete(k);
+  } catch {}
+  location.replace(location.pathname + '?v=' + Date.now());
+};
 
 // condividi
 const SH = { cur: null, sync: null };
@@ -2664,6 +2674,9 @@ async function openShare(textId) {
 }
 function paintShareLinks() {
   const s = SH.cur; if (!s) return;
+  const why = !LEGGIO_API ? 'Link lunghi: l\'app non è aggiornata. Vai in ⚙️ Impostazioni → «🔄 Aggiorna l\'app».'
+    : !sameApi() ? 'Link lunghi: lo script collegato è diverso da quello del sito. Scollegalo e ricollegalo in ⚙️ Impostazioni.' : '';
+  $('#shWhy').hidden = !why || !s.recipients.length; $('#shWhy').textContent = why;
   const colors = ['var(--neon)', 'var(--teal)', 'var(--lime)', '#ffb347', '#5fd2ff'];
   $('#shList').innerHTML = s.recipients.map((r, i) => `<div class="who"><span class="av" style="background:${colors[i % colors.length]}">${esc(r.name[0]?.toUpperCase() || '?')}</span>
     <div class="m">${esc(r.name)}<small>${s.synced ? 'link personale' : 'salvo…'}</small></div>
