@@ -1,4 +1,4 @@
-const VERSION = 'vactor-v17';
+const VERSION = 'vactor-v18';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'lib/vosk.js', 'content.js', 'lib/lame.min.js', 'config.js'];
 
 self.addEventListener('install', (e) => {
@@ -32,7 +32,9 @@ self.addEventListener('fetch', (e) => {
   // app: prima la rete (così gli aggiornamenti arrivano subito), poi la cache offline
   if (url.origin === location.origin && url.pathname.includes('/models/')) return; // il modello vocale lo salva l'app
   if (url.origin === location.origin) {
-    e.respondWith(fetch(e.request).then((r) => {
+    // chiede sempre al sito se c'è una versione nuova (niente copie vecchie in memoria)
+    const fresh = e.request.mode === 'navigate' ? fetch(e.request) : fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' });
+    e.respondWith(fresh.then((r) => {
       if (r.ok) { const cp = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, cp)); }
       return r;
     }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('index.html'))));

@@ -2598,6 +2598,7 @@ async function rxApi(params, body) {
 // impostazioni: collegare lo script Google
 function paintRx() {
   const on = !!RX.url;
+  if (!on && LEGGIO_API && !$('#rxUrlIn').value) $('#rxUrlIn').value = LEGGIO_API;
   $('#rxOff').hidden = on; $('#rxOn').hidden = !on;
   if (on) $('#rxUrlShow').textContent = RX.url.replace(/^https:\/\/script\.google\.com\/macros\/s\//, '…/').slice(0, 42) + '…';
 }
@@ -2624,7 +2625,8 @@ paintRx();
 const SH = { cur: null, sync: null };
 const shares = () => ls.get('shares', []);
 function saveShare(s) { const all = shares().filter((x) => x.id !== s.id); all.unshift(s); ls.set('shares', all.slice(0, 50)); }
-const linkFor = (s, r) => (LEGGIO_API && RX.url === LEGGIO_API && s.id.length === 8 && r.token.length === 8
+const sameApi = () => !!LEGGIO_API && RX.url.trim() === LEGGIO_API;
+const linkFor = (s, r) => (sameApi() && s.id.length === 8 && r.token.length === 8
   ? `${new URL('l', location.href).href}#${s.id}${r.token}`
   : `${new URL('l', location.href).href}#s=${b64url(RX.url)}&id=${s.id}&t=${r.token}`);
 function syncShare() {
@@ -2647,6 +2649,11 @@ async function openShare(textId) {
   let s = shares().find((x) => x.textId === textId);
   if (!s) s = { id: rid(8), textId, recipients: [], note: '', allowRec: true, reward: null, at: Date.now() };
   s.title = t.title; s.body = t.body;
+  // leggii creati prima dei link corti: nuovi codici brevi (i vecchi link di prova smettono di valere)
+  if (sameApi() && (s.id.length !== 8 || s.recipients.some((r) => r.token.length !== 8))) {
+    s.id = rid(8); s.recipients.forEach((r) => (r.token = rid(8))); s.synced = false;
+    ls.set('shares', shares().filter((x) => x.textId !== textId));
+  }
   SH.cur = s;
   $('#shText').innerHTML = `<b>${esc(t.title)}</b><small>${TYPES[t.type]?.label || 'Testo'} · ${t.body.split('\n').filter((l) => l.trim()).length} righe</small>`;
   $('#shNote').value = s.note || '';
