@@ -1,4 +1,4 @@
-const VERSION = 'vactor-v14';
+const VERSION = 'vactor-v15';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'lib/vosk.js', 'content.js', 'lib/lame.min.js'];
 
 self.addEventListener('install', (e) => {

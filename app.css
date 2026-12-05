@@ -511,3 +511,5 @@ input.sw:checked::after{left:21px;background:#04140c}
 .rx-tk span{color:var(--neon);font-size:11px}
 .rx-tk small{color:var(--muted);font-size:11px}
 .rx-tk.nw{border-color:var(--neon)}
+
+.rx-steps b.lime{all:unset;color:var(--lime)}

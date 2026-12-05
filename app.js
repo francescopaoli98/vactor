@@ -2603,7 +2603,7 @@ function paintRx() {
 $('#rxCopy').onclick = async () => {
   if (!RX.secret) { RX.secret = rid(24); ls.set('rxSecret', RX.secret); }
   try {
-    const code = (await (await fetch('apps-script/Code.gs')).text()).replace('__SECRET__', RX.secret);
+    const code = await (await fetch('apps-script/Code.gs', { cache: 'no-store' })).text();
     await navigator.clipboard.writeText(code);
     $('#rxMsg').textContent = '✓ Codice copiato. Ora incollalo nello script Google (passo 2).';
   } catch { $('#rxMsg').textContent = 'Non riesco a copiare: riprova toccando di nuovo il pulsante.'; }

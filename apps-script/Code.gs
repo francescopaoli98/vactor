@@ -1,7 +1,7 @@
 // VActor - ricevitore delle take.
 // Pubblicalo come App web: Esegui come Me, Chi ha accesso Chiunque.
 // Salva tutto nel tuo Google Drive, cartella VActor.
-const SECRET = '__SECRET__';
+// La chiave la registra VActor da solo al primo collegamento.
 
 function doGet(e) { return handle_((e && e.parameter) || {}); }
 function doPost(e) {
@@ -28,7 +28,12 @@ function writeJson_(dir, name, data) {
 }
 function clean_(s) { return String(s || '').replace(/[\\/:*?"<>|#]/g, ' ').trim().slice(0, 80) || 'senza nome'; }
 function share_(id) { return id ? readJson_(folder_(['VActor', 'Condivisi']), id + '.json', null) : null; }
-function owner_(p) { if (p.secret !== SECRET) throw new Error('chiave non valida'); }
+function owner_(p) {
+  const sp = PropertiesService.getScriptProperties();
+  let key = sp.getProperty('SECRET');
+  if (!key && p.action === 'ping' && p.secret && String(p.secret).length >= 20) { sp.setProperty('SECRET', String(p.secret)); key = String(p.secret); }
+  if (!key || p.secret !== key) throw new Error('chiave non valida');
+}
 function guest_(p) {
   const s = share_(String(p.id || ''));
   if (!s) throw new Error('leggio non trovato');
