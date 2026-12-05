@@ -1,9 +1,6 @@
-/**
- * VActor · ricevitore delle take
- * Incollalo in un progetto Google Apps Script e pubblicalo come «App web»:
- *   Esegui come: Me · Chi ha accesso: Chiunque
- * Salva tutto nel tuo Google Drive, cartella «VActor».
- */
+// VActor - ricevitore delle take.
+// Pubblicalo come App web: Esegui come Me, Chi ha accesso Chiunque.
+// Salva tutto nel tuo Google Drive, cartella VActor.
 const SECRET = '__SECRET__';
 
 function doGet(e) { return handle_((e && e.parameter) || {}); }
